@@ -28,7 +28,10 @@ export function ContactSection() {
   const contactSchema = z.object({
     name: z.string().min(1, t("contact.errNameRequired")).min(2, t("contact.errNameShort")),
     email: z.string().min(1, t("contact.errEmailRequired")).email(t("contact.errEmailInvalid")),
-    subject: z.string().min(1, t("contact.errSubjectRequired")).min(3, t("contact.errSubjectShort")),
+    // Minimum is 4, not 3: ContactRequest requires @Size(min = 4). A 3-character
+    // subject used to pass here and then be rejected by the server, which surfaced a
+    // bare "Validation failed" instead of a field-level message.
+    subject: z.string().min(1, t("contact.errSubjectRequired")).min(4, t("contact.errSubjectShort")),
     // Matches the server's minimum so the visitor is not told "too short" only after a
     // round trip.
     message: z.string().min(1, t("contact.errMessageRequired")).min(20, tSite("messageTooShort")),
@@ -62,7 +65,15 @@ export function ContactSection() {
     } catch (err) {
       // Server-side messages are safe to show: the contact endpoints return plain validation
       // text, never stack traces or SQL.
-      setSubmitError(err instanceof Error ? err.message : tSite("submitFailed"))
+      //
+      // A rejected field arrives as a generic "Validation failed" message plus a
+      // field->reason map attached to the error. Show the reasons: "Validation failed"
+      // tells the visitor nothing they can act on.
+      const fieldErrors = (err as { fieldErrors?: Record<string, string> })?.fieldErrors
+      const detail = fieldErrors ? Object.values(fieldErrors).filter(Boolean).join(" ") : ""
+      setSubmitError(
+        detail || (err instanceof Error ? err.message : tSite("submitFailed")),
+      )
     }
   }
 

@@ -371,6 +371,7 @@
   },
   "nav": {
     "audit": "Audit",
+    "bundles": "Bundles",
     "compliance": "Compliance",
     "dataQuality": "Data quality",
     "districts": "Districts",

@@ -47,7 +47,18 @@ export async function appFetch<T>(path: string, options?: RequestInit): Promise<
     const body = await res.json().catch(() => ({}))
     throw Object.assign(
       new Error(body.error || body.message || `Request failed: ${res.status}`),
-      { status: res.status },
+      {
+        status: res.status,
+        // The validation handler answers with a generic message ("Validation failed") plus a
+        // field->reason map in `data`. That map used to be dropped here, so a form could only
+        // ever tell the visitor "Validation failed" instead of which field was wrong and why.
+        // It is attached, not substituted: `message` keeps its previous value for every
+        // existing caller.
+        fieldErrors:
+          body.data && typeof body.data === "object" && !Array.isArray(body.data)
+            ? (body.data as Record<string, string>)
+            : undefined,
+      },
     )
   }
   const json = await res.json()
